@@ -32,6 +32,11 @@ public class Hooker extends XposedModule {
         } catch (Throwable t) {
             log("Failed to hook isCTS", t);
         }
+        try {
+            hook(param.getClassLoader().loadClass("android.miui.AppOpsUtils").getDeclaredMethod("isXOptMode"), IsCTSHooker.class);
+        } catch (Throwable t) {
+            log("Failed to hook isXOptMode", t);
+        }
     }
 
     private void hookPackageManagerServiceImpl(ClassLoader classLoader) throws ClassNotFoundException {
@@ -57,11 +62,11 @@ public class Hooker extends XposedModule {
 
     @XposedHooker
     private static class IsCTSHooker implements Hooker {
-        public static boolean fakeCTS = false;
+        public static final ThreadLocal<Boolean> fakeCTS = ThreadLocal.withInitial(() -> false);
 
         @BeforeInvocation
         public static void before(@NonNull BeforeHookCallback callback) throws Throwable {
-            if (fakeCTS) {
+            if (fakeCTS.get()) {
                 callback.returnAndSkip(true);
             }
         }
@@ -72,12 +77,12 @@ public class Hooker extends XposedModule {
 
         @BeforeInvocation
         public static void before(@NonNull BeforeHookCallback callback) throws Throwable {
-            IsCTSHooker.fakeCTS = true;
+            IsCTSHooker.fakeCTS.set(true);
         }
 
         @AfterInvocation
         public static void after(@NonNull AfterHookCallback callback) throws Throwable {
-            IsCTSHooker.fakeCTS = false;
+            IsCTSHooker.fakeCTS.set(false);
         }
     }
 
